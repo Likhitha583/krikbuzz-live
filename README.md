@@ -206,22 +206,42 @@ Redis is optional for a single-instance local setup.
 
 ## 📸 Screenshots
 
-Add screenshots of the actual running application in a `screenshots/` folder.
+The following screenshots showcase the actual running Krikbuzz Live application.
 
-Suggested screenshots:
+### 1. Live Match Centre
+Real-time scoreboard, match information and ball-by-ball updates.
 
-| Screenshot | Suggested filename |
-|---|---|
-| Main live match centre | `screenshots/live-match.png` |
-| AI cricket assistant | `screenshots/ai-assistant.png` |
-| Predictions and leaderboard | `screenshots/predictions.png` |
-| Live chat | `screenshots/chat.png` |
-| Daily quiz | `screenshots/quiz.png` |
-| Admin dashboard | `screenshots/admin-dashboard.png` |
-| Innings summary | `screenshots/innings-summary.png` |
+![Live Match Centre](screenshots/live-match.png)
 
-Once added, embed them here using Markdown image links.
+### 2. AI Cricket Assistant
+AI-powered cricket question answering and match assistance.
 
+![AI Cricket Assistant](screenshots/ai-assistant.png)
+
+### 3. Predictions and Leaderboard
+Virtual cricket predictions, scoring and leaderboard.
+
+![Predictions and Leaderboard](screenshots/predictions.png)
+
+### 4. Live Chat
+Real-time communication between cricket fans.
+
+![Live Chat](screenshots/chat.png)
+
+### 5. Daily Cricket Quiz
+Interactive cricket quiz with scoring.
+
+![Daily Cricket Quiz](screenshots/quiz.png)
+
+### 6. Admin Dashboard
+Administrative controls and match monitoring.
+
+![Admin Dashboard](screenshots/admin-dashboard.png)
+
+### 7. AI Innings Summary
+AI-generated innings highlights and match insights.
+
+![AI Innings Summary](screenshots/innings-summary.png)
 ---
 
 ## 🎯 Project Objective
@@ -237,9 +257,3 @@ This project combines full-stack development, real-time communication, database 
 **Likhitha**
 
 GitHub: [@Likhitha583](https://github.com/Likhitha583)
-
----
-
-## 📄 License
-
-Add a license if you intend to distribute or reuse this project publicly. Until then, no open-source license is specified.
