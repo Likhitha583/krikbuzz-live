@@ -4,6 +4,7 @@ import{api,getToken,wsUrl,API_BASE}from"./api";
 const tabs=[["Live Match",Activity],["Prediction Arena",Trophy],["Fan Chat",MessageCircle],["AI Assistant",Brain],["Daily Quiz",BookOpen]];
 function App(){
  const[token,setToken]=useState(getToken()),[user,setUser]=useState(null),[tab,setTab]=useState("Live Match"),[match,setMatch]=useState(null),[balls,setBalls]=useState([]),[commentary,setCommentary]=useState([]),[connected,setConnected]=useState(false),[error,setError]=useState("");
+ const [refreshing, setRefreshing] = useState(false);
  useEffect(() => {
   if (!error) return;
 
@@ -15,6 +16,7 @@ function App(){
   }, delay);
   return () => clearTimeout(timer);
 }, [error]);
+const [showProfile, setShowProfile] = useState(false);
 const [chat,setChat]=useState([]),[leader,setLeader]=useState([]),[points,setPoints]=useState(0),[summary,setSummary]=useState([]),[summaryHistory,setSummaryHistory]=useState([]),[authMode,setAuthMode]=useState("login");
 const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[name,setName]=useState("");
  const [generatingCommentary, setGeneratingCommentary] = useState(false);
@@ -39,32 +41,71 @@ const matchCycle = match?.innings
   ? Math.ceil(match.innings / 2)
   : 1;
 async function refresh() {
+  if (refreshing) return;
+  setRefreshing(true);
+
   try {
     const ms = await api("/matches");
-    // Prefer the newest live match. If none exists, show the newest completed match.
+
+    if (!Array.isArray(ms) || ms.length === 0) {
+      setError("No matches available.");
+      return;
+    }
+
     const sorted = [...ms].sort(
       (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
     );
-    const m = ms.find(x => String(x._id) === "demo") ||
+
+    const m =
+      ms.find(x => String(x._id) === "demo") ||
+      ms.find(x => String(x._id) === String(match?._id)) ||
       sorted.find(x => x.status === "live") ||
       sorted[0];
-    if (m) {
-      setMatch(m);
-      const completedSummaries = m.inningsSummaries || [];
-setSummaryHistory(completedSummaries);
-const latestSummary = completedSummaries.length
-  ? completedSummaries[completedSummaries.length - 1]
-  : null;
-setSummary(latestSummary?.highlights || []);
-      const b = await api(`/matches/${m._id}/balls?since=0`);
-      setBalls(b.balls || []);
-      lastSeq.current = Math.max(0, ...(b.balls || []).map(x => x.seq));
-      setCommentary(await api(`/matches/${m._id}/commentary`).catch(() => []));
-      setChat(await api(`/matches/${m._id}/chat`));
-      setLeader(await api(`/matches/${m._id}/leaderboard`));}} 
-      catch (e) {setError(e.message);}}
- useEffect(()=>{refresh();const t=setInterval(()=>refresh().catch(()=>{}),15000);return()=>clearInterval(t)},[]);
 
+    setMatch(m);
+
+    const completedSummaries = m.inningsSummaries || [];
+    setSummaryHistory(completedSummaries);
+
+    const latestSummary = completedSummaries.length
+      ? completedSummaries[completedSummaries.length - 1]
+      : null;
+
+    setSummary(latestSummary?.highlights || []);
+
+    const [b, c, ch, l] = await Promise.all([
+      api(`/matches/${m._id}/balls?since=0`),
+      api(`/matches/${m._id}/commentary`).catch(() => []),
+      api(`/matches/${m._id}/chat`),
+      api(`/matches/${m._id}/leaderboard`)
+    ]);
+
+    setBalls(b.balls || []);
+    lastSeq.current = Math.max(
+      0,
+      ...(b.balls || []).map(x => x.seq)
+    );
+
+    setCommentary(c);
+    setChat(ch);
+    setLeader(l);
+
+    setError("");
+  } catch (e) {
+    setError(`Refresh failed: ${e.message}`);
+  } finally {
+    setRefreshing(false);
+  }
+}
+useEffect(() => {
+  refresh();
+
+  const timer = setInterval(() => {
+    refresh();
+  }, 15000);
+
+  return () => clearInterval(timer);
+}, []);
 useEffect(() => {
   if (!match) return;
 
@@ -357,11 +398,76 @@ const nav = (
    return <div className="authscreen"><h2>Loading your dashboard...</h2></div>;
  }
  if (user?.role === "admin") {
-   return <AdminDashboard user={user} match={match} balls={balls} chat={chat} setChat={setChat} leader={leader} refresh={refresh} logout={logout} error={error} setError={setError}/>;
- }
- return <div className="app"><aside className="sidebar"><div className="brand"><span className="brandmark">K</span><span>KRIKBUZZ<span className="lime"> LIVE</span></span></div><div className="livepill"><i/> LIVE CRICKET CENTRE</div><nav aria-label="Main navigation">{nav}</nav><div className="sidebottom"><div className="userchip"><div className="avatar">{user?.name?.[0]||"F"}</div><div><b>{user?.name||"Fan"}</b><small>{user?.role||"fan"}</small></div></div><button className="navitem" onClick={logout}><LogOut size={17}/> Sign out</button></div></aside><main className="main"><header className="topbar"><div><span className="eyebrow">CRICKET, CONNECTED</span><h2>{tab}</h2></div><div className="topright">
+return <AdminDashboard user={user} match={match} balls={balls} chat={chat} setChat={setChat} leader={leader} refresh={refresh} refreshing={refreshing} logout={logout} error={error} setError={setError}/>; }
+ return <div className="app"><aside className="sidebar"><div className="brand"><span className="brandmark">K</span><span>KRIKBUZZ<span className="lime"> LIVE</span></span></div><div className="livepill"><i/> LIVE CRICKET CENTRE</div><nav aria-label="Main navigation">{nav}</nav><div className="sidebottom">
+<button
+  type="button"
+  className="userchip"
+  onClick={() => setShowProfile(!showProfile)}
+>
+  <div className="avatar">{user?.name?.[0] || "F"}</div>
+  <div>
+    <b>{user?.name || "Fan"}</b>
+    <small>View profile</small>
+  </div>
+</button><button className="navitem" onClick={logout}><LogOut size={17}/> Sign out</button></div></aside><main className="main"><header className="topbar"><div><span className="eyebrow">CRICKET, CONNECTED</span><h2>{tab}</h2></div><div className="topright">
   <span className={`connection ${connected ? "online" : ""}`}role="status"aria-live="polite">{connected?<Wifi size={15}/>:<WifiOff size={15}/>} {connected?"Live connection":"Reconnecting"}</span>
-<button type="button" className="iconbtn"onClick={refresh}title="Refresh dashboard"aria-label="Refresh dashboard">  <RefreshCw size={17}/></button><div className="avatar">{user?.name?.[0]||"F"}</div></div></header>
+<button
+  type="button"
+  className="iconbtn"
+  onClick={refresh}
+  disabled={refreshing}
+  title={refreshing ? "Refreshing..." : "Refresh dashboard"}
+  aria-label="Refresh dashboard"
+>
+  <RefreshCw
+    size={17}
+    className={refreshing ? "spin" : ""}
+  />
+</button>
+<button
+  type="button"
+  className="iconbtn logout-top-btn"
+  onClick={logout}
+  title="Sign out"
+  aria-label="Sign out"
+>
+  <LogOut size={17}/>
+</button><button
+  type="button"
+  className="avatar profile-avatar"
+  onClick={() => setShowProfile(!showProfile)}
+  aria-label="View profile"
+>
+  {user?.name?.[0] || "F"}
+</button></div></header>
+{showProfile && (
+  <div className="profile-overlay" onClick={() => setShowProfile(false)}>
+    <div
+      className="profile-card"
+      onClick={e => e.stopPropagation()}
+      role="dialog"
+      aria-modal="true"
+      aria-label="User profile"
+    >
+      <div className="profile-card-head">
+        <div className="avatar">{user?.name?.[0] || "F"}</div>
+        <div>
+          <b>{user?.name || "Fan"}</b>
+          <p>{user?.email || "Email unavailable"}</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        className="profile-close"
+        onClick={() => setShowProfile(false)}
+      >
+        Close
+      </button>
+    </div>
+  </div>
+)}
 {error && (
   <div className="notice" role="alert">
     {error}
@@ -526,8 +632,7 @@ const nav = (
  {tab==="Daily Quiz"&&<QuizPanel/>}
  <footer>KRikbuzz Live <span>•</span> Free fan experience <span>•</span> Virtual points have no monetary value</footer></main></div>
 }
-function AdminDashboard({user,match,balls,chat,setChat,leader,refresh,logout,error,setError}) {
-  const [busy, setBusy] = useState(false);
+function AdminDashboard({user,match,balls,chat,setChat,leader,refresh,refreshing,logout,error,setError}) {  const [busy, setBusy] = useState(false);
   useEffect(() => {
   if (!error) return;
   const isSuccess = /enabled|already enabled|successfully|cleared/i.test(error);
@@ -1074,9 +1179,16 @@ async function loadQuizAnalytics() {
           </div>
           <div className="topright">
             <span className="tag">ADMIN</span>
-            <button type="button"className="iconbtn"onClick={refresh}title="Refresh match"aria-label="Refresh match">
-              <RefreshCw size={17}/>
-            </button>
+           <button
+  type="button"
+  className="iconbtn"
+  onClick={refresh}
+  disabled={busy}
+  title="Refresh dashboard"
+  aria-label="Refresh dashboard"
+>
+  <RefreshCw size={17} className={refreshing ? "spin" : ""} />
+</button>
             <div className="avatar">{user?.name?.[0] || "A"}</div>
           </div>
         </header>

@@ -15,7 +15,6 @@ const allowedOrigins = (
   .split(",")
   .map(origin => origin.trim())
   .filter(Boolean);
-
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {

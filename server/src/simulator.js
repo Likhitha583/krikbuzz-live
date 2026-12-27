@@ -101,6 +101,7 @@ const sixes = balls.filter(
       : `A total of ${balls.length} deliveries were recorded in the innings.`
   ];
 }
+
 async function createInningsHighlights(match, innings) {
   const existing = (match.inningsSummaries || []).find(
     item => item.innings === innings
@@ -115,33 +116,41 @@ async function createInningsHighlights(match, innings) {
     innings
   }).sort({ seq: 1 }).lean();
 
+  // Always return local highlights immediately.
   const fallback = getFallbackHighlights(
     balls,
     match.runs,
     match.wickets
   );
 
+  return fallback;
+}
+
+async function generateAIInningsHighlights(matchId, innings, cycle) {
   try {
-    // Send compact match facts instead of the complete ball-by-ball history.
+    const match = await Match.findById(matchId);
+    if (!match) return;
+
+    const balls = await Ball.find({
+      matchId: String(matchId),
+      innings
+    }).sort({ seq: 1 }).lean();
+
     const compactFacts = {
       innings,
-      score: `${match.runs}/${match.wickets}`,
-      overs: `${Math.floor(match.legalBalls / 6)}.${match.legalBalls % 6}`,
+      score: `${match.inningsSummaries.find(
+        item => item.innings === innings
+      )?.runs ?? 0}/${match.inningsSummaries.find(
+        item => item.innings === innings
+      )?.wickets ?? 0}`,
       totalBalls: balls.length,
       boundaries: balls.filter(
-        b => (b.runs - (b.extras || 0)) === 4
+        b => b.runs - (b.extras || 0) === 4
       ).length,
       sixes: balls.filter(
-        b => (b.runs - (b.extras || 0)) === 6
+        b => b.runs - (b.extras || 0) === 6
       ).length,
-      wickets: balls.filter(b => b.wicket).length,
-      overScores: Object.values(
-        balls.reduce((acc, ball) => {
-          const over = ball.over;
-          acc[over] = (acc[over] || 0) + (ball.runs || 0);
-          return acc;
-        }, {})
-      )
+      wickets: balls.filter(b => b.wicket).length
     };
 
     const response = await generateText(
@@ -157,18 +166,31 @@ Facts: ${JSON.stringify(compactFacts)}`
       .map(line => line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, "").trim())
       .filter(Boolean);
 
-    if (highlights.length === 3) {
-      return highlights;
-    }
-    console.warn("AI returned an invalid number of highlights. Using fallback.");
-  } catch (error) {
-    console.warn(
-      "AI highlights unavailable. Using local fallback:",
-      error.message
+    if (highlights.length !== 3) return;
+
+    const latest = await Match.findById(matchId);
+    if (!latest) return;
+
+    const summary = latest.inningsSummaries.find(
+      item => item.innings === innings
     );
+
+    if (!summary) return;
+
+    summary.highlights = highlights;
+    await latest.save();
+
+    await broadcast(String(matchId), {
+      type: "innings-summary",
+      innings,
+      cycle,
+      highlights
+    });
+  } catch (error) {
+    console.warn("AI innings highlights unavailable:", error.message);
   }
-  return fallback;
 }
+
 async function completeInnings(match) {
   const innings = match.innings || 1;
 
@@ -236,6 +258,11 @@ async function completeInnings(match) {
     wickets: 0,
     legalBalls: 0
   });
+  void generateAIInningsHighlights(
+  String(match._id),
+  innings,
+  cycle
+);
 }
 
 // Reserve a sequence number safely, even if Match.seq is behind Ball.seq.
@@ -547,10 +574,23 @@ export async function ensureDemo() {
       inningsSummaries: [],
       completedInnings: []
     });
-  } else if (m.status !== "live") {
-    m.status = "live";
-    await m.save();
+  } else {
+  if (
+    (m.completedInnings || []).includes(m.innings) &&
+    (m.inningsSummaries || []).some(
+      item => item.innings === m.innings
+    )
+  ) {
+    m.innings += 1;
+    m.runs = 0;
+    m.wickets = 0;
+    m.legalBalls = 0;
+    m.currentOver = 0;
   }
+
+  m.status = "live";
+  await m.save();
+}
 
   return m;
 }
