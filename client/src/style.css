@@ -664,3 +664,166 @@ button:disabled {
   border-radius: 8px;
   padding: 10px;
 }
+/* Mobile: Move existing sidebar to bottom */
+@media (max-width: 560px) {
+  .sidebar {
+    position: fixed;
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: calc(68px + env(safe-area-inset-bottom));
+    padding: 6px 8px env(safe-area-inset-bottom);
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    border-right: none;
+    border-top: 1px solid #244136;
+    background: #091f18;
+    z-index: 3000;
+  }
+
+  .sidebar .brand,
+  .sidebar > .livepill {
+    display: none;
+  }
+
+  .sidebar nav {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    width: 100%;
+    margin: 0;
+    gap: 4px;
+  }
+
+  .sidebar nav .navitem {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 2px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .sidebar nav .navitem span {
+    display: block;
+    font-size: 9px;
+  }
+
+  .sidebar .sidebottom {
+    display: none !important;
+  }
+
+  .main {
+    width: 100%;
+    margin-left: 0;
+    margin-bottom: calc(76px + env(safe-area-inset-bottom));
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .topbar {
+    height: auto;
+    min-height: 75px;
+    gap: 8px;
+  }
+
+  .topright {
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  .logout-top-btn,
+  .topright .iconbtn {
+    min-width: 40px;
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .grid2,
+  .contentgrid,
+  .assistantgrid {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    min-width: 0;
+    padding: 15px;
+  }
+
+  .hero {
+    padding: 16px 12px;
+  }
+
+  .teams {
+    gap: 4px;
+  }
+
+  .profile-overlay {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    z-index: 5000;
+  }
+
+  .profile-card {
+    position: relative;
+    top: auto;
+    right: auto;
+    width: min(360px, calc(100vw - 32px));
+  }
+}
+
+.logout-top-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 13px;
+  border: 1px solid #315345;
+  border-radius: 10px;
+  background: #102b21;
+  color: #edf5ef;
+  cursor: pointer;
+  font: inherit;
+}
+
+.logout-top-btn:hover {
+  background: #193c2e;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 20px 10px;
+}
+
+.profile-info h3,
+.profile-info p {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .admin-app .topright {
+    gap: 6px;
+  }
+
+  .admin-app .logout-top-btn {
+    min-width: 40px;
+    min-height: 40px;
+    padding: 8px;
+  }
+
+  .admin-app .logout-top-btn span {
+    display: none;
+  }
+}

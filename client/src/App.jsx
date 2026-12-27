@@ -632,18 +632,23 @@ return <AdminDashboard user={user} match={match} balls={balls} chat={chat} setCh
  {tab==="Daily Quiz"&&<QuizPanel/>}
  <footer>KRikbuzz Live <span>•</span> Free fan experience <span>•</span> Virtual points have no monetary value</footer></main></div>
 }
-function AdminDashboard({user,match,balls,chat,setChat,leader,refresh,refreshing,logout,error,setError}) {  const [busy, setBusy] = useState(false);
+
+function AdminDashboard({user,match,balls,chat,setChat,leader,refresh,refreshing,logout,error,setError}) {
+  const [busy, setBusy] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
+
   useEffect(() => {
-  if (!error) return;
-  const isSuccess = /enabled|already enabled|successfully|cleared/i.test(error);
-  const delay = isSuccess ? 3000 : 5000;
+    if (!error) return;
+    const isSuccess = /enabled|already enabled|successfully|cleared/i.test(error);
+    const delay = isSuccess ? 3000 : 5000;
 
-  const timer = setTimeout(() => {
-    setError("");
-  }, delay);
+    const timer = setTimeout(() => {
+      setError("");
+    }, delay);
 
-  return () => clearTimeout(timer);
-}, [error, setError]);
+    return () => clearTimeout(timer);
+  }, [error, setError]);
+
   const [activeSection, setActiveSection] = useState("overview");
   const [predictions, setPredictions] = useState([]);
   const [predictionStats, setPredictionStats] = useState({
@@ -654,6 +659,7 @@ function AdminDashboard({user,match,balls,chat,setChat,leader,refresh,refreshing
   const [predictionLoading, setPredictionLoading] = useState(false);
   const [quizAnalytics, setQuizAnalytics] = useState(null);
   const [quizLoading, setQuizLoading] = useState(false);
+
   async function loadPredictions() {
     if (!match?._id) return;
 
@@ -672,31 +678,36 @@ function AdminDashboard({user,match,balls,chat,setChat,leader,refresh,refreshing
       setPredictionLoading(false);
     }
   }
-async function loadQuizAnalytics() {
-  setQuizLoading(true);
 
-  try {
-    const data = await api("/admin/quizzes/today");
-    setQuizAnalytics(data);
-  } catch (e) {
-    setError(e.message);
-  } finally {
-    setQuizLoading(false);
+  async function loadQuizAnalytics() {
+    setQuizLoading(true);
+
+    try {
+      const data = await api("/admin/quizzes/today");
+      setQuizAnalytics(data);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setQuizLoading(false);
+    }
   }
-}
+
   useEffect(() => {
     loadPredictions();
     const timer = setInterval(loadPredictions, 10000);
     return () => clearInterval(timer);
   }, [match?._id]);
+
   useEffect(() => {
-  if (activeSection === "quiz") {
-    loadQuizAnalytics();
-  }
-}, [activeSection]);
+    if (activeSection === "quiz") {
+      loadQuizAnalytics();
+    }
+  }, [activeSection]);
+
   async function simulateBall() {
     if (!match) return;
     setBusy(true);
+
     try {
       await api(`/matches/${match._id}/simulate`, {
         method: "POST",
@@ -710,6 +721,7 @@ async function loadQuizAnalytics() {
       setBusy(false);
     }
   }
+
   async function clearEveryone() {
     if (!match) return;
     if (!window.confirm("Clear all chat messages for every user?")) return;
@@ -796,6 +808,7 @@ async function loadQuizAnalytics() {
                 </div>
                 <span className="tag">{match?.status || "Loading"}</span>
               </div>
+
               <div className="admin-score">
                 <div>
                   <h3>{match?.teamA || "Team A"}</h3>
@@ -810,6 +823,7 @@ async function loadQuizAnalytics() {
                   <p className="muted">Opposition</p>
                 </div>
               </div>
+
               <button className="primary" onClick={() => setActiveSection("operations")}>
                 Manage match <Radio size={15}/>
               </button>
@@ -820,6 +834,7 @@ async function loadQuizAnalytics() {
                 <h3>Recent deliveries</h3>
                 <Activity size={19}/>
               </div>
+
               {balls.length ? balls.slice(-7).reverse().map(b => (
                 <div className="feedrow" key={b.seq}>
                   <span className="feedover">{b.over}.{b.ballInOver}</span>
@@ -857,19 +872,21 @@ async function loadQuizAnalytics() {
                   <p className="muted">Opposition</p>
                 </div>
               </div>
-              <div className="admin-actions">
-  <button
-    className="primary"
-    onClick={simulateBall}
-    disabled={!match || match.status !== "live" || busy}
-  >
-    {busy ? "Please wait..." : "Simulate one ball"}
-  </button>
 
-  <button className="secondary" onClick={refresh}>
-    <RefreshCw size={15}/> Refresh match
-  </button>
-</div>
+              <div className="admin-actions">
+                <button
+                  className="primary"
+                  onClick={simulateBall}
+                  disabled={!match || match.status !== "live" || busy}
+                >
+                  {busy ? "Please wait..." : "Simulate one ball"}
+                </button>
+
+                <button className="secondary" onClick={refresh}>
+                  <RefreshCw size={15}/> Refresh match
+                </button>
+              </div>
+
               <p className="muted">
                 Simulation uses your existing admin-protected demo endpoint.
               </p>
@@ -880,6 +897,7 @@ async function loadQuizAnalytics() {
                 <h3>Recent deliveries</h3>
                 <Activity size={19}/>
               </div>
+
               {balls.length ? balls.slice(-15).reverse().map(b => (
                 <div className="feedrow" key={b.seq}>
                   <span className="feedover">{b.over}.{b.ballInOver}</span>
@@ -938,13 +956,19 @@ async function loadQuizAnalytics() {
                   <span className="eyebrow">PREDICTION MANAGEMENT</span>
                   <h3>Prediction history</h3>
                 </div>
-                <button className="secondary" onClick={loadPredictions} disabled={predictionLoading}>
+
+                <button
+                  className="secondary"
+                  onClick={loadPredictions}
+                  disabled={predictionLoading}
+                >
                   <RefreshCw size={15}/>
                   {predictionLoading ? "Loading..." : "Refresh"}
                 </button>
               </div>
 
               <h3>Filter predictions</h3>
+
               <div className="admin-actions">
                 {[
                   ["all", "All"],
@@ -964,6 +988,7 @@ async function loadQuizAnalytics() {
               </div>
 
               <h3>Prediction history</h3>
+
               {predictionLoading ? (
                 <p className="muted">Loading predictions...</p>
               ) : filteredPredictions.length ? (
@@ -998,6 +1023,7 @@ async function loadQuizAnalytics() {
                 <h3>Fan leaderboard</h3>
                 <Trophy size={19}/>
               </div>
+
               {leader.length ? leader.slice(0, 10).map((x, i) => (
                 <div className="leaderrow" key={x._id}>
                   <span className="rank">{i + 1}</span>
@@ -1005,6 +1031,7 @@ async function loadQuizAnalytics() {
                   <strong>{x.points} pts</strong>
                 </div>
               )) : <p className="muted">No leaderboard entries yet.</p>}
+
               <p className="muted">
                 Exact accuracy = exact predictions divided by all scored predictions.
                 Partially correct predictions earn 3 points.
@@ -1021,119 +1048,128 @@ async function loadQuizAnalytics() {
                 <span className="eyebrow">COMMUNITY MANAGEMENT</span>
                 <h3>Chat moderation</h3>
               </div>
-              <button className="secondary" onClick={clearEveryone} disabled={busy || !match}>
+
+              <button
+                className="secondary"
+                onClick={clearEveryone}
+                disabled={busy || !match}
+              >
                 <Trash2 size={15}/> Clear chat for everyone
               </button>
             </div>
+
             <p className="muted">
               Admins can delete other users' messages and clear the entire match chat.
             </p>
+
             <ChatPanel match={match} chat={chat} setChat={setChat}/>
           </section>
         );
-       case "quiz":
-  return (
-    <>
-      <section className="panel">
-        <div className="panelhead">
-          <div>
-            <span className="eyebrow">DAILY QUIZ ANALYTICS</span>
-            <h3>Quiz Monitoring</h3>
-            <p className="muted">
-              Date: {quizAnalytics?.date || "Loading..."}
-            </p>
-          </div>
 
-          <button
-            className="secondary"
-            onClick={loadQuizAnalytics}
-            disabled={quizLoading}
-          >
-            {quizLoading ? "Loading..." : "Refresh"}
-          </button>
-        </div>
-
-        {!quizAnalytics ? (
-          <p>Loading analytics...</p>
-        ) : !quizAnalytics.quizExists ? (
-          <p>Today's quiz has not been created yet.</p>
-        ) : (
-          <div className="admin-stats">
-            <div className="panel admin-stat">
-              <span>Total participants</span>
-              <strong>{quizAnalytics.totalAttempts}</strong>
-            </div>
-
-            <div className="panel admin-stat">
-              <span>Total questions</span>
-              <strong>{quizAnalytics.totalQuestions}</strong>
-            </div>
-
-            <div className="panel admin-stat">
-              <span>Average score</span>
-              <strong>{quizAnalytics.averageScore}</strong>
-            </div>
-
-            <div className="panel admin-stat">
-              <span>Highest score</span>
-              <strong>{quizAnalytics.highestScore}</strong>
-            </div>
-
-            <div className="panel admin-stat">
-              <span>Perfect scores</span>
-              <strong>{quizAnalytics.perfectScores}</strong>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {quizAnalytics?.quizExists && (
-        <>
-          <section className="panel">
-            <div className="panelhead">
-              <h3>Participant Leaderboard</h3>
-            </div>
-
-            {quizAnalytics.leaderboard?.length > 0 ? (
-              quizAnalytics.leaderboard.map((x) => (
-                <div className="leaderrow" key={x.rank}>
-                  <span className="rank">{x.rank}</span>
-                  <b>{x.userName}</b>
-                  <strong>{x.score}/{x.total}</strong>
-                </div>
-              ))
-            ) : (
-              <p className="muted">No participants yet.</p>
-            )}
-          </section>
-
-          <section className="panel">
-            <div className="panelhead">
-              <h3>Question-wise Performance</h3>
-            </div>
-
-            {quizAnalytics.questionStats?.map((q, i) => (
-              <div className="feedrow" key={i}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <b>Question {i + 1}</b>
-                  <p>{q.question}</p>
+      case "quiz":
+        return (
+          <>
+            <section className="panel">
+              <div className="panelhead">
+                <div>
+                  <span className="eyebrow">DAILY QUIZ ANALYTICS</span>
+                  <h3>Quiz Monitoring</h3>
                   <p className="muted">
-                    Correct: {q.correctCount} · Incorrect: {q.incorrectCount}
+                    Date: {quizAnalytics?.date || "Loading..."}
                   </p>
                 </div>
-                <strong>{q.accuracy}%</strong>
+
+                <button
+                  className="secondary"
+                  onClick={loadQuizAnalytics}
+                  disabled={quizLoading}
+                >
+                  {quizLoading ? "Loading..." : "Refresh"}
+                </button>
               </div>
-            ))}
-          </section>
-        </>
-      )}
-    </>
-  );
+
+              {!quizAnalytics ? (
+                <p>Loading analytics...</p>
+              ) : !quizAnalytics.quizExists ? (
+                <p>Today's quiz has not been created yet.</p>
+              ) : (
+                <div className="admin-stats">
+                  <div className="panel admin-stat">
+                    <span>Total participants</span>
+                    <strong>{quizAnalytics.totalAttempts}</strong>
+                  </div>
+
+                  <div className="panel admin-stat">
+                    <span>Total questions</span>
+                    <strong>{quizAnalytics.totalQuestions}</strong>
+                  </div>
+
+                  <div className="panel admin-stat">
+                    <span>Average score</span>
+                    <strong>{quizAnalytics.averageScore}</strong>
+                  </div>
+
+                  <div className="panel admin-stat">
+                    <span>Highest score</span>
+                    <strong>{quizAnalytics.highestScore}</strong>
+                  </div>
+
+                  <div className="panel admin-stat">
+                    <span>Perfect scores</span>
+                    <strong>{quizAnalytics.perfectScores}</strong>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {quizAnalytics?.quizExists && (
+              <>
+                <section className="panel">
+                  <div className="panelhead">
+                    <h3>Participant Leaderboard</h3>
+                  </div>
+
+                  {quizAnalytics.leaderboard?.length > 0 ? (
+                    quizAnalytics.leaderboard.map(x => (
+                      <div className="leaderrow" key={x.rank}>
+                        <span className="rank">{x.rank}</span>
+                        <b>{x.userName}</b>
+                        <strong>{x.score}/{x.total}</strong>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="muted">No participants yet.</p>
+                  )}
+                </section>
+
+                <section className="panel">
+                  <div className="panelhead">
+                    <h3>Question-wise Performance</h3>
+                  </div>
+
+                  {quizAnalytics.questionStats?.map((q, i) => (
+                    <div className="feedrow" key={i}>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <b>Question {i + 1}</b>
+                        <p>{q.question}</p>
+                        <p className="muted">
+                          Correct: {q.correctCount} · Incorrect: {q.incorrectCount}
+                        </p>
+                      </div>
+                      <strong>{q.accuracy}%</strong>
+                    </div>
+                  ))}
+                </section>
+              </>
+            )}
+          </>
+        );
 
       default:
         return <section className="panel">Page not found.</section>;
     }
   }
+
   return (
     <div className="app admin-app">
       <aside className="sidebar">
@@ -1141,7 +1177,9 @@ async function loadQuizAnalytics() {
           <span className="brandmark">K</span>
           <span>KRIKBUZZ<span className="lime"> LIVE</span></span>
         </div>
+
         <div className="livepill"><i/> ADMIN CONTROL CENTER</div>
+
         <nav aria-label="Admin navigation">
           {navItems.map(item => {
             const Icon = item.icon;
@@ -1150,13 +1188,15 @@ async function loadQuizAnalytics() {
                 key={item.id}
                 type="button"
                 className={`navitem ${activeSection === item.id ? "active" : ""}`}
-                onClick={() => setActiveSection(item.id)}>
+                onClick={() => setActiveSection(item.id)}
+              >
                 <Icon size={17}/>
                 <span>{item.label}</span>
               </button>
             );
           })}
         </nav>
+
         <div className="sidebottom">
           <div className="userchip">
             <div className="avatar">{user?.name?.[0] || "A"}</div>
@@ -1165,6 +1205,7 @@ async function loadQuizAnalytics() {
               <small>Administrator</small>
             </div>
           </div>
+
           <button className="navitem" onClick={logout}>
             <LogOut size={17}/> Sign out
           </button>
@@ -1175,23 +1216,84 @@ async function loadQuizAnalytics() {
         <header className="topbar">
           <div>
             <span className="eyebrow">KRIKBUZZ LIVE MANAGEMENT</span>
-            <h2>{navItems.find(x => x.id === activeSection)?.label || "Admin Dashboard"}</h2>
+            <h2>
+              {navItems.find(x => x.id === activeSection)?.label || "Admin Dashboard"}
+            </h2>
           </div>
+
           <div className="topright">
             <span className="tag">ADMIN</span>
-           <button
-  type="button"
-  className="iconbtn"
-  onClick={refresh}
-  disabled={busy}
-  title="Refresh dashboard"
-  aria-label="Refresh dashboard"
->
-  <RefreshCw size={17} className={refreshing ? "spin" : ""} />
-</button>
-            <div className="avatar">{user?.name?.[0] || "A"}</div>
+
+            <button
+              type="button"
+              className="iconbtn"
+              onClick={refresh}
+              disabled={busy}
+              title="Refresh dashboard"
+              aria-label="Refresh dashboard"
+            >
+              <RefreshCw size={17} className={refreshing ? "spin" : ""}/>
+            </button>
+
+            <button
+              type="button"
+              className="iconbtn"
+              onClick={() => setShowProfile(true)}
+              title="View admin profile"
+              aria-label="View admin profile"
+            >
+              <span className="avatar">{user?.name?.[0] || "A"}</span>
+            </button>
+
+            <button
+              type="button"
+              className="logout-top-btn"
+              onClick={logout}
+              title="Logout"
+            >
+              <LogOut size={16}/>
+              <span>Logout</span>
+            </button>
           </div>
         </header>
+
+        {showProfile && (
+          <div
+            className="profile-overlay"
+            onClick={() => setShowProfile(false)}
+          >
+            <div
+              className="profile-card"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="panelhead">
+                <h3>Admin Profile</h3>
+
+                <button
+                  type="button"
+                  className="iconbtn"
+                  onClick={() => setShowProfile(false)}
+                  aria-label="Close profile"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="profile-info">
+                <div className="avatar">
+                  {user?.name?.[0] || "A"}
+                </div>
+
+                <h3>{user?.name || "Admin"}</h3>
+                <p className="muted">
+                  {user?.email || "Email not available"}
+                </p>
+                <span className="tag">Administrator</span>
+              </div>
+            </div>
+          </div>
+        )}
+
         {error && (
           <div className="notice">
             {error}
@@ -1201,11 +1303,14 @@ async function loadQuizAnalytics() {
 
         {renderPage()}
 
-        <footer>KRIKBUZZ LIVE <span>•</span> Administrator Control Center</footer>
+        <footer>
+          KRIKBUZZ LIVE <span>•</span> Administrator Control Center
+        </footer>
       </main>
     </div>
   );
 }
+
 function Prediction({match,user,leader,points,setPoints,onUpdate}){const[bucket,setBucket]=useState("6-10"),[msg,setMsg]=useState("");async function predict(){try{await api(`/matches/${match._id}/predictions`,{method:"POST",body:JSON.stringify({innings:match.innings,over:match.currentOver+1,bucket})});setMsg("Prediction submitted. Good luck!");onUpdate()}catch(e){setMsg(e.message)}}return <div className="contentgrid"><section className="panel"><span className="eyebrow">FREE • ENTERTAINMENT ONLY</span><h3>Predict the next over</h3><p className="muted">Choose the total runs you think will be scored in over {match?.currentOver+1||1}. Predictions lock when the over begins.</p><div className="bucketrow">{["0-5", "6-10", "11+"].map(x => (
   <button
     key={x}
